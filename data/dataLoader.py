@@ -444,10 +444,13 @@ class SEN12MSCR(Dataset):
         print(f'\nProcessing paths for {self.split} split of region {self.region}')
 
         paths = []
+        split_rois = {os.path.normpath(roi) for roi in self.splits[self.split]}
         seeds_S1 = natsorted([s1dir for s1dir in os.listdir(self.root_dir) if "_s1" in s1dir])
         for seed in tqdm(seeds_S1):
             rois_S1 = natsorted(os.listdir(os.path.join(self.root_dir, seed)))
             for roi in rois_S1:
+                # filter by exact normalized ROI path so splits remain strictly disjoint
+                if os.path.normpath(os.path.join(seed, roi)) not in split_rois: continue
                 roi_dir  = os.path.join(self.root_dir, seed, roi)
                 paths_S1        = natsorted([os.path.join(roi_dir, s1patch) for s1patch in os.listdir(roi_dir)])
                 paths_S2        = [patch.replace('/s1', '/s2').replace('_s1', '_s2') for patch in paths_S1]
@@ -456,8 +459,6 @@ class SEN12MSCR(Dataset):
                 for pdx, _ in enumerate(paths_S1):
                     # omit patches that are potentially unpaired
                     if not all([os.path.isfile(paths_S1[pdx]), os.path.isfile(paths_S2[pdx]), os.path.isfile(paths_S2_cloudy[pdx])]): continue
-                    # don't add patch if not belonging to the selected split
-                    if not any([split_roi in paths_S1[pdx] for split_roi in self.splits[self.split]]): continue
                     sample = {"S1":         paths_S1[pdx],
                               "S2":         paths_S2[pdx],
                               "S2_cloudy":  paths_S2_cloudy[pdx]}
